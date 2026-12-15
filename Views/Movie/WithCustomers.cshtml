@@ -1,0 +1,11 @@
+@model AspCoreFirstApp2526.ViewModels.MovieCustomerViewModel
+
+<h2>@Model.Movie.Name</h2>
+
+<h3>Clients</h3>
+<ul>
+    @foreach (var c in Model.Customers)
+    {
+        <li>@c.Name</li>
+    }
+</ul>

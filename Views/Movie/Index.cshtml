@@ -1,0 +1,28 @@
+@model IEnumerable<AspCoreFirstApp2526.Models.Movie>
+
+<style>
+    .movies { width: 70%; margin: 0 auto; border-collapse: collapse; }
+    .movies th, .movies td { padding: 14px 18px; text-align: left; }
+    .movies tbody tr:nth-child(odd) { background: #f2f2f2; }
+    .thumb { width: 50px; height: 60px; border: 1px solid #ddd; background: #fff; border-radius: 4px; }
+</style>
+
+<h2>Liste des Films</h2>
+
+<table class="movies">
+    <thead>
+        <tr><th>ID</th><th>Nom</th><th>Image</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var m in Model)
+        {
+            <tr>
+                <td>@m.Id</td>
+                <td>
+                    <a asp-controller="Movie" asp-action="Details" asp-route-id="@m.Id">@m.Name</a>
+                </td>
+                <td><div class="thumb"></div></td>
+            </tr>
+        }
+    </tbody>
+</table>
