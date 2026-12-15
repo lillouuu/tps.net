@@ -1,0 +1,14 @@
+@model AspCoreFirstApp2526.Models.Movie
+
+<h2>Supprimer le film</h2>
+<p>Voulez-vous vraiment supprimer ce film ?</p>
+
+<dl>
+    <dt>Nom</dt><dd>@Model.Name</dd>
+    <dt>Genre</dt><dd>@Model.Genre?.Name</dd>
+</dl>
+
+<form asp-action="DeleteConfirmed" asp-route-id="@Model.Id" method="post">
+    <button type="submit" class="btn btn-danger">Supprimer</button>
+    <a asp-action="Index">Annuler</a>
+</form>

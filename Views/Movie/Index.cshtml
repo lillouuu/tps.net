@@ -1,17 +1,42 @@
 @model IEnumerable<AspCoreFirstApp2526.Models.Movie>
 
+@{
+    var sortOrder = ViewData["SortOrder"] as string;
+    int currentPage = (int)ViewData["Page"]!;
+    int pageSize = (int)ViewData["PageSize"]!;
+    int totalPages = (int)ViewData["TotalPages"]!;
+}
+
 <style>
     .movies { width: 70%; margin: 0 auto; border-collapse: collapse; }
     .movies th, .movies td { padding: 14px 18px; text-align: left; }
     .movies tbody tr:nth-child(odd) { background: #f2f2f2; }
-    .thumb { width: 50px; height: 60px; border: 1px solid #ddd; background: #fff; border-radius: 4px; }
+    .pager { width: 70%; margin: 20px auto; display: flex; justify-content: space-between; }
 </style>
 
 <h2>Liste des Films</h2>
+<p><a asp-action="Create">Nouveau film</a></p>
 
 <table class="movies">
     <thead>
-        <tr><th>ID</th><th>Nom</th><th>Image</th></tr>
+        <tr>
+            <th>
+                <a asp-action="Index"
+                   asp-route-sortOrder="@(sortOrder == "id_desc" ? "" : "id_desc")"
+                   asp-route-pageSize="@pageSize">ID</a>
+            </th>
+            <th>
+                <a asp-action="Index"
+                   asp-route-sortOrder="@(sortOrder == "name" ? "name_desc" : "name")"
+                   asp-route-pageSize="@pageSize">Nom</a>
+            </th>
+            <th>
+                <a asp-action="Index"
+                   asp-route-sortOrder="@(sortOrder == "genre" ? "genre_desc" : "genre")"
+                   asp-route-pageSize="@pageSize">Genre</a>
+            </th>
+            <th></th>
+        </tr>
     </thead>
     <tbody>
         @foreach (var m in Model)
@@ -21,8 +46,36 @@
                 <td>
                     <a asp-controller="Movie" asp-action="Details" asp-route-id="@m.Id">@m.Name</a>
                 </td>
-                <td><div class="thumb"></div></td>
+                <td>@m.Genre?.Name</td>
+                <td>
+                    <a asp-action="Edit" asp-route-id="@m.Id">Modifier</a> |
+                    <a asp-action="Delete" asp-route-id="@m.Id">Supprimer</a>
+                </td>
             </tr>
         }
     </tbody>
 </table>
+
+<div class="pager">
+    <div>
+        @if (currentPage > 1)
+        {
+            <a asp-action="Index"
+               asp-route-sortOrder="@sortOrder"
+               asp-route-page="@(currentPage - 1)"
+               asp-route-pageSize="@pageSize">← Précédent</a>
+        }
+    </div>
+
+    <div>Page @currentPage / @Math.Max(totalPages, 1)</div>
+
+    <div>
+        @if (currentPage < totalPages)
+        {
+            <a asp-action="Index"
+               asp-route-sortOrder="@sortOrder"
+               asp-route-page="@(currentPage + 1)"
+               asp-route-pageSize="@pageSize">Suivant →</a>
+        }
+    </div>
+</div>

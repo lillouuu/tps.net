@@ -1,8 +1,18 @@
+using Microsoft.EntityFrameworkCore;
+using AspCoreFirstApp2526.Data;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddSingleton<ReviewService>();
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseSqlite(
+        builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.AddDbContext<RentalDbContext>(options =>
+    options.UseSqlite(
+        builder.Configuration.GetConnectionString("DefaultConnection2")));
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
