@@ -1,20 +1,103 @@
-@model AspCoreFirstApp2526.Models.Movie
+@model AspCoreFirstApp2526.ViewModels.MovieDetailsViewModel
 
 <style>
     .details { display: flex; gap: 20px; align-items: flex-start; margin-top: 20px; }
     .poster { width: 200px; height: 250px; border: 1px solid #ddd; padding: 8px; font-size: 14px; }
     .info { border: 1px solid #ddd; padding: 10px 16px; min-width: 250px; }
     .info p { margin: 6px 0; }
+    .review { border-bottom: 1px solid #eee; padding: 10px 0; }
+    .tag { display: inline-block; background: #eef; border-radius: 10px; padding: 1px 8px; margin-right: 4px; font-size: 12px; }
 </style>
 
 <h2>Détails du Film</h2>
 
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
 <div class="details">
-    <div class="poster">@Model.Name</div>
+    <div class="poster">@Model.Movie.Name</div>
     <div class="info">
-        <p><strong>ID:</strong> @Model.Id</p>
-        <p><strong>Nom:</strong> @Model.Name</p>
+        <p><strong>ID:</strong> @Model.Movie.Id</p>
+        <p><strong>Nom:</strong> @Model.Movie.Name</p>
+        <p><strong>Genre:</strong> @Model.Movie.Genre?.Name</p>
+        <p><strong>Disponible:</strong> @(Model.Movie.IsAvailable ? "Oui" : "Non")</p>
+        <p>
+            <strong>Note moyenne:</strong>
+            @if (Model.Reviews.Count > 0)
+            {
+                @($"{Model.AverageRating:0.0} / 5 ({Model.Reviews.Count} avis)")
+            }
+            else
+            {
+                <span>Aucun avis</span>
+            }
+        </p>
     </div>
 </div>
 
-<p><a asp-action="Index">← Retour à la liste</a></p>
+@if (Model.Movie.IsAvailable)
+{
+    <form asp-action="Rent" asp-route-id="@Model.Movie.Id" method="post" style="margin-top:20px; max-width:320px;">
+        <label for="customerId">Client</label>
+        <select name="customerId" id="customerId" class="form-select" asp-items="Model.Customers"></select>
+        <button type="submit" class="btn btn-success" style="margin-top:10px;">Louer</button>
+    </form>
+}
+
+<hr />
+
+<h3>Avis des clients</h3>
+
+@if (Model.Reviews.Count == 0)
+{
+    <p class="text-muted">Soyez le premier à donner votre avis.</p>
+}
+else
+{
+    foreach (var r in Model.Reviews)
+    {
+        <div class="review">
+            <strong>@r.Rating / 5</strong>
+            <span class="text-muted">— @r.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+            @if (!string.IsNullOrEmpty(r.Comment))
+            {
+                <p style="margin:4px 0;">@r.Comment</p>
+            }
+            @foreach (var t in r.Tags)
+            {
+                <span class="tag">@t</span>
+            }
+        </div>
+    }
+}
+
+<h4 style="margin-top:24px;">Donner un avis</h4>
+<form asp-action="AddReview" asp-route-id="@Model.Movie.Id" method="post" style="max-width:420px;">
+    <div class="mb-2">
+        <label for="rating">Note</label>
+        <select name="rating" id="rating" class="form-select" required>
+            <option value="">-- Choisir --</option>
+            @for (int i = 5; i >= 1; i--)
+            {
+                <option value="@i">@i / 5</option>
+            }
+        </select>
+    </div>
+    <div class="mb-2">
+        <label for="comment">Commentaire</label>
+        <textarea name="comment" id="comment" class="form-control" rows="3" maxlength="500"></textarea>
+    </div>
+    <div class="mb-2">
+        <label for="tags">Étiquettes (séparées par des virgules)</label>
+        <input name="tags" id="tags" class="form-control" placeholder="culte, scifi" />
+    </div>
+    <button type="submit" class="btn btn-primary">Envoyer l'avis</button>
+</form>
+
+<p style="margin-top:20px;"><a asp-action="Index">← Retour à la liste</a></p>

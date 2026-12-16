@@ -14,7 +14,7 @@
     <div class="mb-3">
         <label asp-for="GenreId" class="form-label">Genre</label>
         <select asp-for="GenreId" asp-items="@(ViewBag.Genres as SelectList)" class="form-select">
-            <option value="">-- Choisir un genre --</option>
+          <option value="00000000-0000-0000-0000-000000000000">-- Choisir un genre --</option>
         </select>
         <span asp-validation-for="GenreId" class="text-danger"></span>
     </div>

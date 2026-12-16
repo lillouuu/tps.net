@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using AspCoreFirstApp2526.Data;
+using AspCoreFirstApp2526.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +11,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.AddScoped<RentalService>();
 builder.Services.AddDbContext<RentalDbContext>(options =>
     options.UseSqlite(
         builder.Configuration.GetConnectionString("DefaultConnection2")));

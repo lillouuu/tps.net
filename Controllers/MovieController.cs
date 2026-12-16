@@ -4,14 +4,24 @@ using AspCoreFirstApp2526.ViewModels;
 using Microsoft.EntityFrameworkCore;
 using AspCoreFirstApp2526.Data;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using AspCoreFirstApp2526.Services;
+using AspCoreFirstApp2526.ViewModels;
 
 namespace AspCoreFirstApp2526.Controllers;
 
 [Route("Movie")]
 public class MovieController : Controller
 {
-    private readonly ApplicationDbContext _db;
-    public MovieController(ApplicationDbContext db) => _db = db;
+private readonly ApplicationDbContext _db;
+private readonly RentalService _rentalService;
+private readonly ReviewService _reviews;
+
+public MovieController(ApplicationDbContext db, RentalService rentalService, ReviewService reviews)
+{
+    _db = db;
+    _rentalService = rentalService;
+    _reviews = reviews;
+}
 [Route("")]
 [Route("Index")]
 public async Task<IActionResult> Index(string? sortOrder, int page = 1, int pageSize = 5)
@@ -67,11 +77,16 @@ public async Task<IActionResult> Create()
 [ValidateAntiForgeryToken]
 public async Task<IActionResult> Create([Bind("Name,GenreId")] Movie movie)
 {
+    if (movie.GenreId == Guid.Empty)
+        ModelState.AddModelError(nameof(Movie.GenreId), "Veuillez choisir un genre.");
+
     if (!ModelState.IsValid)
     {
         await PopulateGenres(movie.GenreId);
         return View(movie);
     }
+
+    movie.IsAvailable = true;
     _db.Movies.Add(movie);
     await _db.SaveChangesAsync();
     return RedirectToAction(nameof(Index));
@@ -97,27 +112,36 @@ public async Task<IActionResult> Edit(int id, [Bind("Id,Name,GenreId")] Movie mo
         return View(movie);
     }
 
-    try
-    {
-        _db.Update(movie);
-        await _db.SaveChangesAsync();
-    }
-    catch (DbUpdateConcurrencyException)
-    {
-        if (!await _db.Movies.AnyAsync(m => m.Id == id)) return NotFound();
-        throw;
-    }
+    var existing = await _db.Movies.FindAsync(id);
+    if (existing == null) return NotFound();
+
+    existing.Name = movie.Name;
+    existing.GenreId = movie.GenreId;
+    await _db.SaveChangesAsync();
+
     return RedirectToAction(nameof(Index));
 }
+
 
 [Route("Details/{id:int}")]
 public async Task<IActionResult> Details(int id)
 {
-    var movie = await _db.Movies.AsNoTracking()
-                                .FirstOrDefaultAsync(m => m.Id == id);
+    var movie = await _db.Movies
+        .Include(m => m.Genre)
+        .AsNoTracking()
+        .FirstOrDefaultAsync(m => m.Id == id);
     if (movie == null) return NotFound();
-    return View(movie);
+
+    var vm = new MovieDetailsViewModel
+    {
+        Movie = movie,
+        Customers = await _rentalService.GetCustomerOptionsAsync(),
+        Reviews = await _reviews.GetByMovieAsync(id),
+        AverageRating = await _reviews.GetAverageRatingAsync(id)
+    };
+    return View(vm);
 }
+
 
 [Route("released/{year:int:length(4)}/{month:int:range(1,12)?}")]
 public IActionResult ByRelease(int year, int? month)
@@ -132,7 +156,7 @@ private static readonly List<Customer> _customers = new()
     new Customer { Id = 2, Name = "Bob" },
     new Customer { Id = 3, Name = "Sami" },
 };
-private async Task PopulateGenres(int? selectedId = null)
+private async Task PopulateGenres(Guid? selectedId = null)
 {
     var genres = await _db.Genres.AsNoTracking().ToListAsync();
     ViewBag.Genres = new SelectList(genres, "Id", "Name", selectedId);
@@ -180,6 +204,54 @@ public async Task<IActionResult> DeleteConfirmed(int id)
         await _db.SaveChangesAsync();
     }
     return RedirectToAction(nameof(Index));
+}
+[HttpPost("Rent/{id:int}")]
+[ValidateAntiForgeryToken]
+public async Task<IActionResult> Rent(int id, int customerId)
+{
+    var result = await _rentalService.RentAsync(id, customerId);
+
+    if (result.Success)
+        TempData["Success"] = "Location enregistrée.";
+    else
+        TempData["Error"] = result.Error;
+
+    return RedirectToAction(nameof(Details), new { id });
+}
+[HttpPost("AddReview/{id:int}")]
+[ValidateAntiForgeryToken]
+public async Task<IActionResult> AddReview(int id, int rating, string? comment, string? tags)
+{
+    // Mongo has no foreign keys, so we check the movie exists ourselves (in SQL)
+    if (!await _db.Movies.AnyAsync(m => m.Id == id))
+        return NotFound();
+
+    if (rating < 1 || rating > 5)
+    {
+        TempData["Error"] = "La note doit être comprise entre 1 et 5.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    if (comment != null && comment.Length > 500)
+    {
+        TempData["Error"] = "Le commentaire ne doit pas dépasser 500 caractères.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    var review = new Review
+    {
+        MovieId = id,
+        Rating = rating,
+        Comment = string.IsNullOrWhiteSpace(comment) ? null : comment.Trim(),
+        Tags = (tags ?? "")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct()
+            .ToList()
+    };
+    await _reviews.AddAsync(review);
+
+    TempData["Success"] = "Merci pour votre avis !";
+    return RedirectToAction(nameof(Details), new { id });
 }
 
 }

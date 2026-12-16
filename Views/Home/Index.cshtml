@@ -1,8 +1,38 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Cinéma";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="text-center mb-5">
+    <h1 class="display-5">Gestion du cinéma</h1>
+    <p class="text-muted">Catalogue, clients et locations</p>
+</div>
+
+<div class="row g-4 justify-content-center">
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body text-center">
+                <h5 class="card-title">Films</h5>
+                <p class="card-text">Catalogue, tri, pagination et location.</p>
+                <a class="btn btn-primary" asp-controller="Movie" asp-action="Index">Voir les films</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body text-center">
+                <h5 class="card-title">Genres</h5>
+                <p class="card-text">Liste et ajout de genres.</p>
+                <a class="btn btn-primary" asp-controller="Genre" asp-action="Index">Voir les genres</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body text-center">
+                <h5 class="card-title">Clients</h5>
+                <p class="card-text">Clients et types d'abonnement.</p>
+                <a class="btn btn-primary" asp-controller="Customer" asp-action="Index">Voir les clients</a>
+            </div>
+        </div>
+    </div>
 </div>

@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace AspCoreFirstApp2526.Migrations.Rental
 {
     [DbContext(typeof(RentalDbContext))]
-    [Migration("20261215144211_InitialRental")]
-    partial class InitialRental
+    [Migration("20261215221843_RentalV2")]
+    partial class RentalV2
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -26,24 +26,41 @@ namespace AspCoreFirstApp2526.Migrations.Rental
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Email")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("MembershipTypeId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
-                    b.ToTable("Customers");
+                    b.HasIndex("MembershipTypeId");
 
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Name = "Alice"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Name = "Bob"
-                        });
+                    b.ToTable("Customers");
+                });
+
+            modelBuilder.Entity("AspCoreFirstApp2526.Models.MembershipType", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("DiscountPercent")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("MembershipTypes");
                 });
 
             modelBuilder.Entity("AspCoreFirstApp2526.Models.Rental", b =>
@@ -68,15 +85,31 @@ namespace AspCoreFirstApp2526.Migrations.Rental
                     b.ToTable("Rentals");
                 });
 
+            modelBuilder.Entity("AspCoreFirstApp2526.Models.Customer", b =>
+                {
+                    b.HasOne("AspCoreFirstApp2526.Models.MembershipType", "MembershipType")
+                        .WithMany()
+                        .HasForeignKey("MembershipTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("MembershipType");
+                });
+
             modelBuilder.Entity("AspCoreFirstApp2526.Models.Rental", b =>
                 {
                     b.HasOne("AspCoreFirstApp2526.Models.Customer", "Customer")
-                        .WithMany()
+                        .WithMany("Rentals")
                         .HasForeignKey("CustomerId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("AspCoreFirstApp2526.Models.Customer", b =>
+                {
+                    b.Navigation("Rentals");
                 });
 #pragma warning restore 612, 618
         }

@@ -35,6 +35,7 @@
                    asp-route-sortOrder="@(sortOrder == "genre" ? "genre_desc" : "genre")"
                    asp-route-pageSize="@pageSize">Genre</a>
             </th>
+            <th>Disponible</th>
             <th></th>
         </tr>
     </thead>
@@ -47,6 +48,7 @@
                     <a asp-controller="Movie" asp-action="Details" asp-route-id="@m.Id">@m.Name</a>
                 </td>
                 <td>@m.Genre?.Name</td>
+                <td>@(m.IsAvailable ? "Oui" : "Non")</td>
                 <td>
                     <a asp-action="Edit" asp-route-id="@m.Id">Modifier</a> |
                     <a asp-action="Delete" asp-route-id="@m.Id">Supprimer</a>
