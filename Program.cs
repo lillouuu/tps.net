@@ -9,11 +9,14 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
-builder.Services.AddSingleton<ReviewService>();
+builder.Services.AddScoped<IMovieRepository, MovieRepository>();
+builder.Services.AddSingleton<IReviewRepository, ReviewRepository>();
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.AddScoped<IRentalService, RentalService>();
+builder.Services.AddScoped<IMovieService, MovieService>();
 // Catalogue database
 builder.Services.AddScoped<IGenericRepository<Movie>, GenericRepository<Movie, ApplicationDbContext>>();
 builder.Services.AddScoped<IGenericRepository<Genre>, GenericRepository<Genre, ApplicationDbContext>>();
@@ -22,6 +25,8 @@ builder.Services.AddScoped<IGenericRepository<Genre>, GenericRepository<Genre, A
 builder.Services.AddScoped<IGenericRepository<Customer>, GenericRepository<Customer, RentalDbContext>>();
 builder.Services.AddScoped<IGenericRepository<Rental>, GenericRepository<Rental, RentalDbContext>>();
 builder.Services.AddScoped<IGenericRepository<MembershipType>, GenericRepository<MembershipType, RentalDbContext>>();
+
+builder.Services.AddScoped(typeof(IUnitOfWork<>), typeof(UnitOfWork<>));
 builder.Services.AddDbContext<RentalDbContext>(options =>
     options.UseSqlite(
         builder.Configuration.GetConnectionString("DefaultConnection2")));
