@@ -1,6 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using AspCoreFirstApp2526.Data;
 using AspCoreFirstApp2526.Services;
+using AspCoreFirstApp2526.Repositories;
+using AspCoreFirstApp2526.Models;
+using AspCoreFirstApp2526.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,7 +14,14 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
-builder.Services.AddScoped<RentalService>();
+// Catalogue database
+builder.Services.AddScoped<IGenericRepository<Movie>, GenericRepository<Movie, ApplicationDbContext>>();
+builder.Services.AddScoped<IGenericRepository<Genre>, GenericRepository<Genre, ApplicationDbContext>>();
+
+// Rental database
+builder.Services.AddScoped<IGenericRepository<Customer>, GenericRepository<Customer, RentalDbContext>>();
+builder.Services.AddScoped<IGenericRepository<Rental>, GenericRepository<Rental, RentalDbContext>>();
+builder.Services.AddScoped<IGenericRepository<MembershipType>, GenericRepository<MembershipType, RentalDbContext>>();
 builder.Services.AddDbContext<RentalDbContext>(options =>
     options.UseSqlite(
         builder.Configuration.GetConnectionString("DefaultConnection2")));
