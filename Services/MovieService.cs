@@ -61,24 +61,6 @@ public MovieService(IMovieRepository movies, IGenericRepository<Genre> genres)
         return new PagedResult<Movie> { Items = items, Total = total, Page = page, PageSize = pageSize };
     }
 
-    // 4 (BAD version): ToList() placed too early
-    public async Task<PagedResult<Movie>> GetAvailableByGenrePagedEarlyToListAsync(
-        Guid genreId, string? sortOrder, int page, int pageSize)
-    {
-        if (page < 1) page = 1;
-        if (pageSize < 1) pageSize = 5;
-
-        var all = await _movies.Query().Include(m => m.Genre).ToListAsync();   // executes NOW
-
-        var filtered = all
-            .Where(m => m.IsAvailable && m.GenreId == genreId)
-            .OrderBy(m => m.Name)
-            .ToList();
-
-        var items = filtered.Skip((page - 1) * pageSize).Take(pageSize).ToList();
-        return new PagedResult<Movie> { Items = items, Total = filtered.Count, Page = page, 
-        PageSize = pageSize };
-    }
     // 5. Projection: a list of view models, without exposing the Movie entity
 public async Task<List<MovieListItemVm>> GetMovieListAsync()
     => await _movies.Query()
