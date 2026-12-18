@@ -14,4 +14,12 @@ Task<List<MovieListItemVm>> GetMovieListAsync();                                
 Task<List<GenreCountVm>> GetMovieCountByGenreAsync();                                     // 6
 Task<IReadOnlyList<Movie>> SearchAsync(string? keyword, Guid? genreId, bool onlyAvailable); // 7
 Task<bool> CanDeleteGenreAsync(Guid genreId);                                             // 8
+
+    // Used by MovieController (CRUD + listing)
+    Task<PagedResult<Movie>> GetPagedAsync(string? sortOrder, int page, int pageSize);
+    Task<Movie?> GetWithGenreAsync(int id);
+    Task<bool> ExistsAsync(int id);
+    Task CreateAsync(Movie movie);
+    Task<bool> UpdateAsync(int id, string name, Guid genreId);
+    Task DeleteAsync(int id);
 }

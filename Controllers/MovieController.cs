@@ -1,8 +1,7 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using AspCoreFirstApp2526.Models;
 using AspCoreFirstApp2526.ViewModels;
-using Microsoft.EntityFrameworkCore;
-using AspCoreFirstApp2526.Data;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using AspCoreFirstApp2526.Services;
 using AspCoreFirstApp2526.ViewModels;
@@ -13,60 +12,33 @@ namespace AspCoreFirstApp2526.Controllers;
 [Route("Movie")]
 public class MovieController : Controller
 {
-private readonly ApplicationDbContext _db;
-private readonly IRentalService _rentalService;
+private readonly IMovieService _movies;
+private readonly IGenreService _genres;
 private readonly IReviewRepository _reviews;
 
-public MovieController(ApplicationDbContext db, IRentalService rentalService, IReviewRepository reviews)
+public MovieController(IMovieService movies, IGenreService genres, IReviewRepository reviews)
 {
-    _db = db;
-    _rentalService = rentalService;
+    _movies = movies;
+    _genres = genres;
     _reviews = reviews;
 }
+[AllowAnonymous]
 [Route("")]
 [Route("Index")]
 public async Task<IActionResult> Index(string? sortOrder, int page = 1, int pageSize = 5)
 {
-    // 1. Sanitize the inputs (they come from the URL, so don't trust them)
-    if (page < 1) page = 1;
-    if (pageSize < 1) pageSize = 5;
-    if (pageSize > 50) pageSize = 50;
+    var result = await _movies.GetPagedAsync(sortOrder, page, pageSize);
 
-    // 2. Base query (not executed yet)
-    IQueryable<Movie> query = _db.Movies
-        .Include(m => m.Genre)
-        .AsNoTracking();
-
-    // 3. Sorting
-    query = sortOrder switch
-    {
-        "name"        => query.OrderBy(m => m.Name),
-        "name_desc"   => query.OrderByDescending(m => m.Name),
-        "genre"       => query.OrderBy(m => m.Genre!.Name),
-        "genre_desc"  => query.OrderByDescending(m => m.Genre!.Name),
-        "id_desc"     => query.OrderByDescending(m => m.Id),
-        _             => query.OrderBy(m => m.Id)
-    };
-
-    // 4. Pagination
-    int total = await query.CountAsync();
-    int totalPages = (int)Math.Ceiling(total / (double)pageSize);
-    if (totalPages > 0 && page > totalPages) page = totalPages;
-
-    var movies = await query
-        .Skip((page - 1) * pageSize)
-        .Take(pageSize)
-        .ToListAsync();
-
-    // 5. Data for the view
+    // Data for the view
     ViewData["SortOrder"] = sortOrder;
-    ViewData["Page"] = page;
-    ViewData["PageSize"] = pageSize;
-    ViewData["TotalPages"] = totalPages;
+    ViewData["Page"] = result.Page;
+    ViewData["PageSize"] = result.PageSize;
+    ViewData["TotalPages"] = result.TotalPages;
 
-    return View(movies);
+    return View(result.Items);
 }
 
+[Authorize(Roles = "Admin")]
 [HttpGet("Create")]
 public async Task<IActionResult> Create()
 {
@@ -74,6 +46,7 @@ public async Task<IActionResult> Create()
     return View();
 }
 
+[Authorize(Roles = "Admin")]
 [HttpPost("Create")]
 [ValidateAntiForgeryToken]
 public async Task<IActionResult> Create([Bind("Name,GenreId")] Movie movie)
@@ -87,20 +60,20 @@ public async Task<IActionResult> Create([Bind("Name,GenreId")] Movie movie)
         return View(movie);
     }
 
-    movie.IsAvailable = true;
-    _db.Movies.Add(movie);
-    await _db.SaveChangesAsync();
+    await _movies.CreateAsync(movie);
     return RedirectToAction(nameof(Index));
 }
     
+[Authorize(Roles = "Admin")]
 [HttpGet("Edit/{id:int}")]
 public async Task<IActionResult> Edit(int id)
 {
-    var movie = await _db.Movies.FindAsync(id);
+    var movie = await _movies.GetWithGenreAsync(id);
     if (movie == null) return NotFound();
     await PopulateGenres(movie.GenreId);
     return View(movie);
 }
+[Authorize(Roles = "Admin")]
 [HttpPost("Edit/{id:int}")]
 [ValidateAntiForgeryToken]
 public async Task<IActionResult> Edit(int id, [Bind("Id,Name,GenreId")] Movie movie)
@@ -113,30 +86,22 @@ public async Task<IActionResult> Edit(int id, [Bind("Id,Name,GenreId")] Movie mo
         return View(movie);
     }
 
-    var existing = await _db.Movies.FindAsync(id);
-    if (existing == null) return NotFound();
-
-    existing.Name = movie.Name;
-    existing.GenreId = movie.GenreId;
-    await _db.SaveChangesAsync();
+    if (!await _movies.UpdateAsync(id, movie.Name, movie.GenreId)) return NotFound();
 
     return RedirectToAction(nameof(Index));
 }
 
 
+[AllowAnonymous]
 [Route("Details/{id:int}")]
 public async Task<IActionResult> Details(int id)
 {
-    var movie = await _db.Movies
-        .Include(m => m.Genre)
-        .AsNoTracking()
-        .FirstOrDefaultAsync(m => m.Id == id);
+    var movie = await _movies.GetWithGenreAsync(id);
     if (movie == null) return NotFound();
 
     var vm = new MovieDetailsViewModel
     {
         Movie = movie,
-        Customers = await _rentalService.GetCustomerOptionsAsync(),
         Reviews = await _reviews.GetByMovieAsync(id),
         AverageRating = await _reviews.GetAverageRatingAsync(id)
     };
@@ -159,7 +124,7 @@ private static readonly List<Customer> _customers = new()
 };
 private async Task PopulateGenres(Guid? selectedId = null)
 {
-    var genres = await _db.Genres.AsNoTracking().ToListAsync();
+    var genres = await _genres.GetAllAsync();
     ViewBag.Genres = new SelectList(genres, "Id", "Name", selectedId);
 }
 
@@ -183,48 +148,29 @@ public IActionResult CustomerDetails(int id)
 
     return Content(customer.Name ?? "");
 }
+[Authorize(Roles = "Admin")]
 [HttpGet("Delete/{id:int}")]
 public async Task<IActionResult> Delete(int id)
 {
-    var movie = await _db.Movies
-        .Include(m => m.Genre)
-        .AsNoTracking()
-        .FirstOrDefaultAsync(m => m.Id == id);
+    var movie = await _movies.GetWithGenreAsync(id);
     if (movie == null) return NotFound();
     return View(movie);
 }
 
+[Authorize(Roles = "Admin")]
 [HttpPost("Delete/{id:int}")]
 [ValidateAntiForgeryToken]
 public async Task<IActionResult> DeleteConfirmed(int id)
 {
-    var movie = await _db.Movies.FindAsync(id);
-    if (movie != null)
-    {
-        _db.Movies.Remove(movie);
-        await _db.SaveChangesAsync();
-    }
+    await _movies.DeleteAsync(id);
     return RedirectToAction(nameof(Index));
-}
-[HttpPost("Rent/{id:int}")]
-[ValidateAntiForgeryToken]
-public async Task<IActionResult> Rent(int id, int customerId)
-{
-    var result = await _rentalService.RentAsync(id, customerId);
-
-    if (result.Success)
-        TempData["Success"] = "Location enregistrée.";
-    else
-        TempData["Error"] = result.Error;
-
-    return RedirectToAction(nameof(Details), new { id });
 }
 [HttpPost("AddReview/{id:int}")]
 [ValidateAntiForgeryToken]
 public async Task<IActionResult> AddReview(int id, int rating, string? comment, string? tags)
 {
     // Mongo has no foreign keys, so we check the movie exists ourselves (in SQL)
-    if (!await _db.Movies.AnyAsync(m => m.Id == id))
+    if (!await _movies.ExistsAsync(id))
         return NotFound();
 
     if (rating < 1 || rating > 5)

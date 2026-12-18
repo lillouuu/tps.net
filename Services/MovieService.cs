@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using AspCoreFirstApp2526.Data;
 using AspCoreFirstApp2526.Models;
 using AspCoreFirstApp2526.Repositories;
 using AspCoreFirstApp2526.ViewModels;
@@ -7,14 +8,17 @@ namespace AspCoreFirstApp2526.Services;
 
 public class MovieService : IMovieService
 {
-   private readonly IMovieRepository _movies;
-private readonly IGenericRepository<Genre> _genres;
+    private readonly IMovieRepository _movies;
+    private readonly IGenericRepository<Genre> _genres;
+    private readonly IUnitOfWork<ApplicationDbContext> _uow;
 
-public MovieService(IMovieRepository movies, IGenericRepository<Genre> genres)
-{
-    _movies = movies;
-    _genres = genres;
-}
+    public MovieService(IMovieRepository movies, IGenericRepository<Genre> genres,
+        IUnitOfWork<ApplicationDbContext> uow)
+    {
+        _movies = movies;
+        _genres = genres;
+        _uow = uow;
+    }
     // 1. Films of a genre chosen by the user (by genre name)
     public async Task<IReadOnlyList<Movie>> GetByGenreNameAsync(string genreName)
         => await _movies.Query()
@@ -120,4 +124,63 @@ public async Task<IReadOnlyList<Movie>> SearchAsync(string? keyword, Guid? genre
 public async Task<bool> CanDeleteGenreAsync(Guid genreId)
     => !await _movies.Query().AnyAsync(m => m.GenreId == genreId);
     // Equivalent with All: await _movies.Query().AllAsync(m => m.GenreId != genreId)
+
+    // ---- Listing and CRUD used by MovieController ----
+
+    public async Task<PagedResult<Movie>> GetPagedAsync(string? sortOrder, int page, int pageSize)
+    {
+        if (page < 1) page = 1;
+        if (pageSize < 1) pageSize = 5;
+        if (pageSize > 50) pageSize = 50;
+
+        IQueryable<Movie> query = _movies.Query().Include(m => m.Genre);
+
+        query = sortOrder switch
+        {
+            "name"       => query.OrderBy(m => m.Name),
+            "name_desc"  => query.OrderByDescending(m => m.Name),
+            "genre"      => query.OrderBy(m => m.Genre!.Name),
+            "genre_desc" => query.OrderByDescending(m => m.Genre!.Name),
+            "id_desc"    => query.OrderByDescending(m => m.Id),
+            _            => query.OrderBy(m => m.Id)
+        };
+
+        int total = await query.CountAsync();
+        int totalPages = (int)Math.Ceiling(total / (double)pageSize);
+        if (totalPages > 0 && page > totalPages) page = totalPages;
+
+        var items = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        return new PagedResult<Movie> { Items = items, Total = total, Page = page, PageSize = pageSize };
+    }
+
+    public async Task<Movie?> GetWithGenreAsync(int id)
+        => await _movies.Query().Include(m => m.Genre).FirstOrDefaultAsync(m => m.Id == id);
+
+    public async Task<bool> ExistsAsync(int id)
+        => await _movies.Query().AnyAsync(m => m.Id == id);
+
+    public async Task CreateAsync(Movie movie)
+    {
+        movie.IsAvailable = true;
+        await _movies.AddAsync(movie);
+        await _uow.SaveChangesAsync();
+    }
+
+    public async Task<bool> UpdateAsync(int id, string name, Guid genreId)
+    {
+        var existing = await _movies.GetByIdAsync(id);   // tracked
+        if (existing == null) return false;
+        existing.Name = name;
+        existing.GenreId = genreId;
+        await _uow.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task DeleteAsync(int id)
+    {
+        var movie = await _movies.GetByIdAsync(id);
+        if (movie == null) return;
+        _movies.Remove(movie);
+        await _uow.SaveChangesAsync();
+    }
 }

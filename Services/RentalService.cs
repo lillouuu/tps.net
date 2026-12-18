@@ -110,6 +110,25 @@ public class RentalService : IRentalService
         }).ToList();
     }
 
+    // Q11: a customer can only read their OWN rentals (ownership check in the query itself)
+    public async Task<RentalDetailsVm?> GetRentalDetailsAsync(int rentalId, int customerId)
+    {
+        var rental = await _rentals.Query()
+            .Include(r => r.Customer)
+            .Where(r => r.Id == rentalId && r.CustomerId == customerId)
+            .FirstOrDefaultAsync();
+        if (rental == null) return null;      // not found OR not yours: same answer
+
+        var movie = await _movies.Query().FirstOrDefaultAsync(m => m.Id == rental.MovieId);
+        return new RentalDetailsVm
+        {
+            RentalId = rental.Id,
+            MovieTitle = movie?.Name ?? "(film supprimé)",
+            CustomerName = rental.Customer?.Name ?? "",
+            RentedAt = rental.RentedAt
+        };
+    }
+
     // 9. The n last rentals of a customer
     public async Task<List<Rental>> GetLastRentalsAsync(int customerId, int n)
         => await _rentals.Query()

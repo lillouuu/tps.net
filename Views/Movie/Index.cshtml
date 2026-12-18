@@ -15,7 +15,10 @@
 </style>
 
 <h2>Liste des Films</h2>
-<p><a asp-action="Create">Nouveau film</a></p>
+@if (User.IsInRole("Admin"))
+{
+    <p><a asp-action="Create">Nouveau film</a></p>
+}
 
 <table class="movies">
     <thead>
@@ -50,8 +53,11 @@
                 <td>@m.Genre?.Name</td>
                 <td>@(m.IsAvailable ? "Oui" : "Non")</td>
                 <td>
-                    <a asp-action="Edit" asp-route-id="@m.Id">Modifier</a> |
-                    <a asp-action="Delete" asp-route-id="@m.Id">Supprimer</a>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a asp-action="Edit" asp-route-id="@m.Id">Modifier</a> <span>|</span>
+                        <a asp-action="Delete" asp-route-id="@m.Id">Supprimer</a>
+                    }
                 </td>
             </tr>
         }

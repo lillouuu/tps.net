@@ -41,13 +41,20 @@
     </div>
 </div>
 
-@if (Model.Movie.IsAvailable)
+@if (User.Identity?.IsAuthenticated == true)
 {
-    <form asp-action="Rent" asp-route-id="@Model.Movie.Id" method="post" style="margin-top:20px; max-width:320px;">
-        <label for="customerId">Client</label>
-        <select name="customerId" id="customerId" class="form-select" asp-items="Model.Customers"></select>
-        <button type="submit" class="btn btn-success" style="margin-top:10px;">Louer</button>
-    </form>
+    @if (Model.Movie.IsAvailable)
+    {
+        <form asp-controller="Rental" asp-action="Louer" asp-route-movieId="@Model.Movie.Id" method="post" style="margin-top:20px;">
+            <button type="submit" class="btn btn-success">Louer</button>
+        </form>
+    }
+}
+else if (Model.Movie.IsAvailable)
+{
+    <p style="margin-top:20px;">
+        <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Context.Request.Path">Connectez-vous</a> pour louer ce film.
+    </p>
 }
 
 <hr />
